@@ -1,0 +1,39 @@
+# Python versions and wheel digests come from the reviewed worker lock.
+platforms = ["linux/arm64", "linux/amd64"]
+lock_sha256 = "fd75491eb148d008b7d68c0e89ed8bf8ed594d01e6edbd8047fbc95bb4ecacaa"
+
+[tools.modelaudit]
+source = "https://github.com/promptfoo/modelaudit"
+license = "MIT"
+
+[tools.pillar-gguf-scanner]
+source = "https://github.com/pillar-labs/chat_template_scanner"
+license = "Apache-2.0"
+
+[tools.weightprobe]
+source = "https://github.com/OWASP/weightprobe"
+license = "Apache-2.0"
+
+[tools.picklescan]
+source = "https://github.com/mmaitre314/picklescan"
+license = "MIT"
+
+[tools.model-signing]
+source = "https://github.com/sigstore/model-transparency"
+license = "Apache-2.0"
+
+[tools.inspect-ai]
+source = "https://github.com/UKGovernmentBEIS/inspect_ai"
+license = "MIT"
+
+[tools.syft]
+source = "https://github.com/anchore/syft"
+license = "Apache-2.0"
+version = "1.58.0"
+sha256 = "1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03"
+
+[tools.grype]
+source = "https://github.com/anchore/grype"
+license = "Apache-2.0"
+version = "0.124.0"
+sha256 = "4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77"

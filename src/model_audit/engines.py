@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -15,9 +16,38 @@ from .artifacts import PICKLES, WEIGHTS, Artifact
 from .report import Report, home
 
 WORKER = Path(__file__).parent / "worker"
-SYFT = "anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03"
-GRYPE = "anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77"
+POLICY = tomllib.loads(Path(__file__).with_name("tools.toml").read_text())
+SYFT = "anchore/syft@sha256:" + POLICY["tools"]["syft"]["sha256"]
+GRYPE = "anchore/grype@sha256:" + POLICY["tools"]["grype"]["sha256"]
 FAILED = (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError)
+
+
+@lru_cache(maxsize=1)
+def locked_packages(raw: bytes) -> dict[str, Any]:
+    return {p["name"]: p for p in tomllib.loads(raw.decode())["package"]}
+
+
+def manifest(report: Report) -> dict[str, str]:
+    raw = (WORKER / "uv.lock").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != POLICY["lock_sha256"]:
+        report.missing("manifest", "Unreviewed worker lock. Check tools.toml before rebuilding.")
+        return {}
+    packages = locked_packages(raw)
+    expected = {}
+    items = {}
+    for name, entry in POLICY["tools"].items():
+        item = entry.copy()
+        if name not in ("syft", "grype"):
+            package = packages[name]
+            (wheel,) = package["wheels"]
+            expected[name] = package["version"]
+            item.update(version=package["version"], sha256=wheel["hash"].removeprefix("sha256:"))
+        if not re.fullmatch("[a-f0-9]{64}", item["sha256"]):
+            raise ValueError
+        items[name] = item
+    report.evidence["manifest"] = {**POLICY, "tools": items}
+    report.check("manifest", detail=", ".join(f"{k} {v['version']}" for k, v in items.items()))
+    return expected
 
 
 def docker(args: list[str], data: bytes = b"", timeout: int = 300) -> bytes:
@@ -102,27 +132,42 @@ def worker(tool: str, mounts: list[str], *args: str, data: bytes = b"") -> dict[
 
 def tools(report: Report, install: bool, runtime: bool = True) -> None:
     try:
+        expected = manifest(report)
+        if not expected:
+            return
         if install:
             tag = "model-audit:" + receipt().name[6:22]
             docker(["build", "-t", tag, str(WORKER)], timeout=1200)
             ident = docker(["image", "inspect", "--format", "{{.Id}}", tag]).decode().strip()
             receipt().write_text(ident)
+        platform = (
+            docker(["image", "inspect", "--format", "{{.Os}}/{{.Architecture}}", image_id()])
+            .decode()
+            .strip()
+        )
         versions = worker("versions", [])
-        deps = tomllib.loads((WORKER / "pyproject.toml").read_text())["project"]["dependencies"]
-        if any(versions.get(k) != v for d in deps if "==" in d for k, v in [d.split("==")]):
+        if versions != expected or platform not in POLICY["platforms"]:
             raise ValueError
+        report.evidence["worker_platform"] = platform
         report.evidence["tools"] = versions
         report.evidence["worker"] = image_id()
         report.check("worker", detail="Verified pinned package versions")
     except FAILED:
         report.missing("worker", "Check local Docker and run model-audit tools install")
     if runtime:
-        for engine in (SYFT, GRYPE):
+        for name, engine in (("syft", SYFT), ("grype", GRYPE)):
             try:
                 if install:
                     docker(["pull", engine], timeout=600)
-                docker(["image", "inspect", engine])
-                report.check(engine)
+                info = json.loads(isolated([engine, "version", "-o", "json"]))
+                if (
+                    info["application"] != name
+                    or info["version"] != POLICY["tools"][name]["version"]
+                    or info["platform"] not in POLICY["platforms"]
+                ):
+                    raise ValueError
+                report.evidence.setdefault("tools", {})[name] = info["version"]
+                report.check(name, detail=f"{info['version']} {info['platform']} {engine}")
             except FAILED:
                 report.missing(engine, "Install the pinned runtime engine")
 

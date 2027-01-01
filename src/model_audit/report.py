@@ -1,10 +1,12 @@
 """Evidence, deterministic policy and private local history."""
 
-import html
 import json
 import os
+import resource
 import sqlite3
-from contextlib import closing
+import sys
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -12,6 +14,7 @@ from typing import Any
 from uuid import uuid4
 
 from . import __version__
+from .html_report import page
 
 EXITS = {"PASS": 0, "REVIEW": 1, "DO NOT USE": 2, "INCOMPLETE": 3}
 
@@ -37,6 +40,14 @@ class Report:
     findings: list[dict[str, str]] = field(default_factory=list)
     checks: list[dict[str, str]] = field(default_factory=list)
     evidence: dict[str, Any] = field(default_factory=dict)
+    metrics: dict[str, int | float] = field(default_factory=dict)
+
+    def measure(self, elapsed: float) -> None:
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        self.metrics.update(
+            elapsed_seconds=round(elapsed, 4),
+            cli_peak_rss_bytes=peak if sys.platform == "darwin" else peak * 1024,
+        )
 
     def flag(self, rule: str, detail: str, *, block: bool = False) -> None:
         self.findings.append(
@@ -49,6 +60,30 @@ class Report:
     def missing(self, name: str, reason: str) -> None:
         self.check(name, "incomplete", reason)
 
+    @contextmanager
+    def section(self, group: str) -> Iterator[None]:
+        old_checks, old_findings = len(self.checks), len(self.findings)
+        try:
+            yield
+        finally:
+            for record in self.checks[old_checks:] + self.findings[old_findings:]:
+                record["group"] = group
+
+    @property
+    def outcomes(self) -> dict[str, str]:
+        groups = {c["group"] for c in self.checks + self.findings if "group" in c}
+        results = {}
+        for group in sorted(groups):
+            checks = [c for c in self.checks if c.get("group") == group]
+            findings = [f for f in self.findings if f.get("group") == group]
+            if not findings and all(c["status"] == "skipped" for c in checks):
+                results[group] = "SKIPPED"
+            else:
+                results[group] = Report(
+                    self.scope, self.target, checks=checks, findings=findings
+                ).verdict
+        return results
+
     @property
     def verdict(self) -> str:
         if any(f["level"] == "DO NOT USE" for f in self.findings):
@@ -59,8 +94,20 @@ class Report:
             return "INCOMPLETE"
         return "REVIEW" if self.findings else "PASS"
 
+    @property
+    def coverage(self) -> dict[str, int]:
+        return {
+            state: sum(c["status"] == state for c in self.checks)
+            for state in ("complete", "incomplete", "skipped")
+        }
+
     def data(self) -> dict[str, Any]:
-        return {**asdict(self), "verdict": self.verdict}
+        return {
+            **asdict(self),
+            "verdict": self.verdict,
+            "coverage": self.coverage,
+            "outcomes": self.outcomes,
+        }
 
 
 def history(doc: dict[str, Any] | None = None, ref: str = "latest") -> dict[str, Any]:
@@ -85,18 +132,14 @@ def render(doc: dict[str, Any], fmt: str) -> str:
         return payload
     title = f"{doc['verdict']}  {doc['scope']}  {doc['target']}"
     lines = [title, f"Run {doc['id']}   {doc['created']}"]
+    lines.extend(f"{name}  {outcome}" for name, outcome in doc.get("outcomes", {}).items())
+    if metrics := doc.get("metrics"):
+        lines.append(
+            f"{metrics['elapsed_seconds']} s  "
+            f"{metrics['cli_peak_rss_bytes'] / 1024**2:.1f} MiB peak CLI memory"
+        )
     lines += [f"{f['level']}  {f['rule']}  {f['detail']}" for f in doc["findings"]]
     lines += [f"{c['status']}  {c['name']}  {c['detail']}" for c in doc["checks"]]
     if fmt == "html":
-        body = html.escape("\n".join(lines[1:]))
-        return (
-            '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width">'
-            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-            "style-src 'unsafe-inline'\"><title>Model audit</title>"
-            "<style>body{font:16px/1.6 system-ui;color:#163044;max-width:70rem;margin:5% auto;"
-            "padding:1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f5;"
-            "padding:1.25rem}h1{overflow-wrap:anywhere}summary{cursor:pointer}</style>"
-            f"<h1>{html.escape(title)}</h1><pre>{body}</pre><details><summary>Evidence</summary>"
-            f"<pre>{html.escape(payload)}</pre></details>"
-        )
+        return page(doc, payload)
     return "\n".join(line.encode("unicode_escape").decode("ascii") for line in lines)

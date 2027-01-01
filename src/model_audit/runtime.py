@@ -8,7 +8,7 @@ from typing import Any
 
 from .artifacts import OID
 from .engines import FAILED, GRYPE, SYFT, docker, isolated, mount
-from .intel import ERRORS, lookup, request
+from .intel import ERRORS, lookup, request, server_root
 from .report import Report, home
 
 UPSTREAM = {"llama": "ggml-org/llama.cpp", "vllm": "vllm-project/vllm"}
@@ -159,7 +159,12 @@ def runtime(
     version: str | None,
     archive: Path | None,
     offline: bool,
+    router: str | None = None,
 ) -> None:
+    if router:
+        if engine != "llama" or endpoint:
+            raise ValueError
+        endpoint = router
     sources = []
     for path in configs:
         if not path.is_file() or path.stat().st_size > 2**20:
@@ -212,9 +217,14 @@ def runtime(
             r.missing("inventory", "Offline mode")
         else:
             try:
-                suffix = "/api/models" if engine == "llama" else "/v1/models"
-                key = "ZLLAMA_API_KEY" if engine == "llama" else "VLLM_API_KEY"
-                data = request(endpoint.rstrip("/") + suffix, token=os.environ.get(key, ""))
+                if router:
+                    suffix, key = "/models", "LLAMA_API_KEY"
+                elif engine == "llama":
+                    suffix, key = "/api/models", "ZLLAMA_API_KEY"
+                else:
+                    suffix, key = "/v1/models", "VLLM_API_KEY"
+                data = request(server_root(endpoint) + suffix, token=os.environ.get(key, ""))
+                r.evidence["inventory_route"] = suffix
                 r.evidence["models"] = [
                     dict(
                         id=m["id"],

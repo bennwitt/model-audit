@@ -5,14 +5,17 @@ import json
 import os
 import sqlite3
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .artifacts import Artifact, inspect_files, inventory
+from .artifacts import OID, inspect_files, inventory
 from .behavior import behavior, compare
-from .engines import FAILED, scan_engines, tools
-from .intel import ERRORS, REPO, assess_provenance, catalog
+from .benchmark import benchmark
+from .engines import FAILED, manifest, scan_engines, tools
+from .intel import ERRORS, assess_provenance, catalog
+from .lineage import REPO
 from .report import EXITS, Report, history, render
 from .runtime import UPSTREAM, advisories, refresh_db, runtime
 
@@ -48,10 +51,13 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
         p.add_argument("--config", "--compose", action="append", default=[], type=Path)
         p.add_argument("--version", help="Runtime commit or vLLM release")
         p.add_argument("--container")
-        p.add_argument("--endpoint", help="ZLlama manager or vLLM server root")
+        api = p.add_mutually_exclusive_group()
+        api.add_argument("--endpoint", help="ZLlama manager or vLLM server root")
+        api.add_argument("--router", help="Native llama.cpp router root")
         p.add_argument("--image-archive", type=Path, help="Archive from docker save")
     setup = sub.add_parser("tools", parents=[output], help="Install or verify local scanner images")
-    setup.add_argument("action", choices=["install", "verify"])
+    setup.add_argument("action", choices=["list", "install", "verify"])
+    sub.add_parser("benchmark", parents=[output], help="Run offline synthetic scanner controls")
     intel = sub.add_parser(
         "intel", parents=[output], help="Update advisory data or review indicators"
     )
@@ -103,11 +109,90 @@ def read(ref: str) -> dict[str, Any]:
     return history(ref=ref)
 
 
+def assess_selection(r: Report, a: argparse.Namespace, path: Path) -> None:
+    with r.section("artifact"):
+        files = inventory(r, path, a.sha256)
+        inspect_files(r, files)
+    with r.section("provenance"):
+        assess_provenance(r, files, a.repo, a.revision, a.offline)
+        if not files:
+            r.missing("origin", "No readable local files")
+    with r.section("artifact"):
+        if getattr(a, "basic", False):
+            r.missing("worker", "Basic inventory requested, isolated checks omitted")
+        elif files and r.verdict != "DO NOT USE":
+            scan_engines(r, files, a.signature, a.public_key)
+        else:
+            r.missing("worker", "No files or direct blocking evidence")
+
+
+def cache_entries(r: Report, cache: Path) -> list[Path]:
+    entries: list[Path] = []
+    for repo in sorted(cache.glob("models--*")):
+        snapshots = repo / "snapshots"
+        try:
+            if repo.is_symlink() or snapshots.is_symlink():
+                r.flag("unsafe-path", f"Rejected linked cache directory {repo.name}", block=True)
+                continue
+            if not snapshots.is_dir():
+                continue
+            for entry in sorted(snapshots.iterdir()):
+                if entry.is_symlink():
+                    r.flag("unsafe-path", f"Rejected linked snapshot in {repo.name}", block=True)
+                elif entry.is_dir():
+                    if OID.fullmatch(entry.name):
+                        entries.append(entry)
+                    else:
+                        r.missing("snapshot", f"Unrecognized snapshot in {repo.name}")
+        except OSError:
+            r.missing("snapshot", f"Cannot list snapshots in {repo.name}")
+    if not entries:
+        r.missing("inventory", "No cached model snapshots")
+    return entries
+
+
+def scan_cache(r: Report, a: argparse.Namespace) -> None:
+    cache = Path(
+        os.getenv("HF_HUB_CACHE", str(Path(os.getenv("HF_HOME", "~/.cache/huggingface")) / "hub"))
+    ).expanduser()
+    r.target = "Hugging Face cache"
+    r.evidence.update(snapshots=[], files=[], repositories=[])
+    with r.section("artifact"):
+        entries = cache_entries(r, cache)
+    for entry in entries:
+        repo = entry.parent.parent.name.removeprefix("models--").replace("--", "/")
+        target = f"{repo}@{entry.name}"
+        sub = Report("snapshot", target)
+        try:
+            assess_selection(sub, a, entry)
+        except (*FAILED, *ERRORS, IndexError, OverflowError):
+            with sub.section("artifact"):
+                sub.missing("snapshot", "Unable to inspect this selection")
+        r.evidence["snapshots"].append(
+            dict(
+                target=target,
+                verdict=sub.verdict,
+                files=len(sub.evidence.get("files", [])),
+                coverage=sub.coverage,
+                outcomes=sub.outcomes,
+            )
+        )
+        for key in ("files", "repositories"):
+            r.evidence[key].extend(sub.evidence.get(key, []))
+        for key in ("tools", "worker", "worker_platform", "catalog", "manifest"):
+            if key in sub.evidence:
+                r.evidence[key] = sub.evidence[key]
+        for finding in sub.findings:
+            r.findings.append({**finding, "detail": f"{target}  {finding['detail']}"})
+        for check in sub.checks:
+            r.checks.append({**check, "name": f"{target}  {check['name']}"})
+
+
 def scan(r: Report, a: argparse.Namespace) -> None:
     if (
         a.command == "assess"
         and not a.engine
-        and any((a.config, a.container, a.endpoint, a.version, a.image_archive))
+        and any((a.config, a.container, a.endpoint, a.router, a.version, a.image_archive))
     ):
         r.missing("arguments", "Select --engine llama or --engine vllm for runtime checks")
         return
@@ -118,44 +203,41 @@ def scan(r: Report, a: argparse.Namespace) -> None:
         or (a.revision and not a.repo)
     ):
         raise ValueError
-    files: list[Artifact] = []
     if a.path:
-        files = inventory(r, a.path, a.sha256)
+        assess_selection(r, a, a.path)
     elif a.cache or a.command == "assess":
-        cache = Path(
-            os.getenv(
-                "HF_HUB_CACHE", str(Path(os.getenv("HF_HOME", "~/.cache/huggingface")) / "hub")
-            )
-        ).expanduser()
-        r.evidence["files"] = []
-        for entry in sorted(cache.glob("models--*/snapshots/*")):
-            if entry.is_symlink() or entry.parent.is_symlink() or entry.parent.parent.is_symlink():
-                r.flag("unsafe-path", "Rejected linked snapshot directory", block=True)
-                continue
-            if entry.is_dir():
-                files.extend(inventory(r, entry))
-        if not files:
-            r.missing("inventory", "No cached model snapshots")
+        scan_cache(r, a)
     else:
         raise ValueError
-    inspect_files(r, files)
-    assess_provenance(r, files, a.repo, a.revision, a.offline)
-    if getattr(a, "basic", False):
-        r.missing("worker", "Basic inventory requested, isolated checks omitted")
-    elif files and r.verdict != "DO NOT USE":
-        scan_engines(r, files, a.signature, a.public_key)
-    else:
-        r.check("worker", "skipped", "No files or direct blocking evidence")
-    if a.command == "assess" and a.engine:
-        runtime(
-            r, a.engine, a.config, a.endpoint, a.container, a.version, a.image_archive, a.offline
-        )
+    if a.command == "assess":
+        with r.section("runtime"):
+            if a.engine:
+                runtime(
+                    r,
+                    a.engine,
+                    a.config,
+                    a.endpoint,
+                    a.container,
+                    a.version,
+                    a.image_archive,
+                    a.offline,
+                    a.router,
+                )
+            else:
+                r.check("runtime", "skipped", "No runtime selected")
+        with r.section("behavior"):
+            r.check("behavior", "skipped", "Requires the separate behavior command")
 
 
 def execute(r: Report, a: argparse.Namespace) -> None:
     match a.command:
+        case "benchmark":
+            benchmark(r)
         case "tools":
-            tools(r, a.action == "install")
+            if a.action == "list":
+                manifest(r)
+            else:
+                tools(r, a.action == "install")
         case "intel":
             if (a.action == "import") != bool(a.path):
                 raise ValueError
@@ -178,6 +260,7 @@ def execute(r: Report, a: argparse.Namespace) -> None:
                 a.version,
                 a.image_archive,
                 a.offline,
+                a.router,
             )
         case "behavior":
             behavior(r, a.engine, a.endpoint, a.offline, a.revision, a.template_id)
@@ -198,6 +281,7 @@ def execute(r: Report, a: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    start = time.monotonic()
     a = arguments(argv)
     target = (
         getattr(a, "target", None)
@@ -212,15 +296,28 @@ def main(argv: list[str] | None = None) -> int:
         target = "invalid identifier"
     r = Report(a.command, str(target))
     try:
+        if getattr(a, "router", None) and a.engine != "llama":
+            raise ValueError
         if a.command == "report" and len(a.reports) == 1:
             doc = read(a.reports[0])
             print(render(doc, a.format))
             return EXITS[doc["verdict"]]
-        execute(r, a)
+        group = {
+            "preflight": "provenance",
+            "runtime": "runtime",
+            "behavior": "behavior",
+            "compare": "behavior",
+        }.get(a.command)
+        if group:
+            with r.section(group):
+                execute(r, a)
+        else:
+            execute(r, a)
     except (*FAILED, *ERRORS, IndexError, OverflowError):
         r.missing(
             a.command, "Invalid or unavailable input. Check command arguments and file access."
         )
+    r.measure(time.monotonic() - start)
     try:
         history(r.data())
     except (OSError, sqlite3.Error):

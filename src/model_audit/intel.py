@@ -10,9 +10,9 @@ from typing import Any
 from urllib.parse import quote, urlsplit
 
 from .artifacts import OID, PICKLES, SHA, WEIGHTS, Artifact
+from .lineage import REPO, modifications
 from .report import Report, home, now
 
-REPO = re.compile(r"[\w-][\w.-]{0,95}/[\w-][\w.-]{0,95}", re.ASCII)
 ERRORS = (
     OSError,
     ValueError,
@@ -22,6 +22,13 @@ ERRORS = (
     RecursionError,
     http.client.HTTPException,
 )
+
+
+def server_root(url: str) -> str:
+    """Append only fixed routes to user-selected deployment roots."""
+    if any(char in url for char in ("?", "#", "\\")) or not urlsplit(url).hostname:
+        raise ValueError
+    return url.rstrip("/")
 
 
 def request(url: str, payload: dict[str, Any] | None = None, token: str = "") -> Any:
@@ -141,8 +148,10 @@ def assess_provenance(
         groups[repo, revision or "main"] = files
     for f in files:
         known(f.meta["sha256"], f.name)
-        if "declared_base" in f.meta:
-            association(f.meta["declared_base"])
+        for parent in f.meta.get("declared_parents", []):
+            association(parent)
+        if origin := f.meta.get("gguf", {}).get("source"):
+            association(origin)
         if not repo and "repo" in f.meta:
             groups.setdefault((f.meta["repo"], f.meta["revision"]), []).append(f)
     if files and not repo and any("repo" not in f.meta for f in files):
@@ -174,15 +183,30 @@ def assess_provenance(
                 parents = [parents]
             if not isinstance(parents, list):
                 raise ValueError
+            declared = {p for f in local_files for p in f.meta.get("declared_parents", [])}
+            if (
+                declared
+                and parents
+                and declared.isdisjoint(p for p in parents if isinstance(p, str))
+            ):
+                report.flag("lineage-conflict", f"Compare local and published parents for {name}")
+            tags = data.get("tags", [])
+            if not isinstance(tags, list):
+                tags = []
             item: dict[str, Any] = dict(
                 repo=name,
+                publisher=name.split("/")[0],
+                declared_country=card.get("country")
+                if isinstance(card.get("country"), str)
+                else None,
+                modifications=modifications(name, card.get("base_model_relation"), *tags[:100]),
                 revision=commit,
                 checked=when,
                 parents=parents,
                 relation=card.get("base_model_relation"),
                 license=card.get("license"),
                 files=len(siblings),
-                source=url,
+                source=f"https://huggingface.co/{name}/tree/{commit}",
             )
             report.evidence["repositories"].append(item)
             if not security.get("scansDone"):
@@ -223,7 +247,7 @@ def assess_provenance(
                     else:
                         f.meta["verified_revision"] = commit
             report.check("Hugging Face", detail=f"{name}@{commit} {when}")
-            for parent in parents:
+            for parent in [*parents, *sorted(declared)]:
                 if not isinstance(parent, str) or not REPO.fullmatch(parent):
                     report.flag("parent-reference", f"Check ancestry metadata of {name}")
                     continue

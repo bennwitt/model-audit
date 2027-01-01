@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .lineage import REPO, modifications, read_gguf
 from .report import Report
 
 SHA = re.compile(r"[0-9a-fA-F]{64}")
@@ -165,19 +166,19 @@ def inspect_files(report: Report, files: list[Artifact]) -> None:
         if ext in {".py", ".sh", ".dll", ".so", ".dylib", ".exe", ".bat", ".ps1"}:
             report.flag("executable", f"Audit code before enabling it in {f.name}")
         try:
-            with os.fdopen(os.open(f.source, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+            with os.fdopen(
+                os.open(f.source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb"
+            ) as stream:
+                if not f.unchanged() or not os.path.samestat(f.identity, os.fstat(stream.fileno())):
+                    report.flag("file-changed", f"Reacquire {f.name} before scanning", block=True)
+                    continue
                 start = stream.read(24)
                 if start.startswith((b"MZ", b"\x7fELF", b"#!", b"\x80\x04", b"\x80\x05")):
                     report.flag(
                         "active-content", f"Review executable or serialized data in {f.name}"
                     )
                 if ext == ".gguf":
-                    if (
-                        len(start) != 24
-                        or not start.startswith(b"GGUF")
-                        or int.from_bytes(start[4:8], "little") not in (2, 3)
-                    ):
-                        raise ValueError
+                    read_gguf(stream, f.identity.st_size, f.meta)
                 elif ext == ".safetensors":
                     length = int.from_bytes(start[:8], "little")
                     if len(start) < 8 or not 2 <= length <= 16 * 1024**2:
@@ -228,8 +229,12 @@ def inspect_files(report: Report, files: list[Artifact]) -> None:
                                     elif (f.root, str(Path(f.name).parent / shard)) not in names:
                                         report.flag("missing-shard", f"Missing shard for {f.name}")
                             parent = obj.get("base_model_name_or_path")
-                            if isinstance(parent, str) and re.fullmatch(r"[\w.-]+/[\w.-]+", parent):
-                                f.meta["declared_base"] = parent
+                            if isinstance(parent, str) and REPO.fullmatch(parent):
+                                f.meta["declared_parents"] = [parent]
+                            if isinstance(obj.get("chat_template"), str):
+                                f.meta["template_sha256"] = hashlib.sha256(
+                                    obj["chat_template"].encode()
+                                ).hexdigest()
                     if re.search(r"(?i)__globals__|__subclasses__|os\.system|subprocess\.", text):
                         report.flag(
                             "template-code", f"Inspect template or configuration in {f.name}"
@@ -238,6 +243,9 @@ def inspect_files(report: Report, files: list[Artifact]) -> None:
             report.flag("invalid-header", f"Invalid or unsupported metadata in {f.name}")
         except OSError:
             report.missing("metadata", f"Could not read {f.name}")
+        f.meta["modifications"] = modifications(
+            f.name, f.meta.get("repo"), f.meta.get("gguf", {}).get("finetune")
+        )
     if files:
         report.check("local policy", detail="File types, headers and configuration")
         if not any(f.path.suffix.lower() in WEIGHTS for f in files):

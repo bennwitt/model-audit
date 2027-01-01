@@ -15,8 +15,16 @@
 The CLI contains its own policy and evidence handling. The similarly named
 Promptfoo package runs inside the worker. Review the [worker lock](../src/model_audit/worker/uv.lock),
 [base image pins](../src/model_audit/worker/Dockerfile) and
-[engine digests](../src/model_audit/engines.py) when updating. Rebuild and run
-the integration suite after changing a pin. The lock enforces artifact hashes.
+[engine manifest](../src/model_audit/tools.toml) when updating. The manifest
+pins the full worker lock and both runtime image digests. Check the public
+sources, licenses, six Python wheel hashes and two image digests with
+`model-audit tools list --json`. This works without Docker.
+
+After reviewing a lock update, use `shasum -a 256 src/model_audit/worker/uv.lock`
+to update `lock_sha256`. Rebuild with `tools install` and run `tools verify`,
+`benchmark` and the integration suite on each supported platform.
+Verification compares worker package versions, platform and runtime engine
+versions with the manifest. The lock enforces artifact hashes at build time.
 It does not independently certify the original publisher of every dependency.
 
 File scanner jobs use separate non-root containers, a read-only filesystem,
@@ -40,6 +48,17 @@ Lineage follows declared card relationships with a bounded number of parent
 lookups. Treat these relationships as claims. Uncensored, abliterated, Heretic,
 quantized and merged variants receive the same evidence rules as official
 checkpoints. Geography and moderation style alone carry no penalty.
+
+For [GGUF metadata](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
+the local reader supports little-endian v2 and v3. It bounds the metadata
+region to 64 MiB, skips tokenizer values and records hashes for recognized
+chat templates. It checks declared parent repositories and adapter references
+against the incident catalog. With a Hub identity, it compares local parents
+with [model card](https://huggingface.co/docs/hub/en/model-cards) declarations
+and follows up to 12 additional repositories per selection. These queries
+send parent identifiers to Hugging Face. Without a pinned parent revision
+the lookup reflects the current default branch. A mismatch needs review.
+File names and tags can suggest a modification but cannot establish lineage.
 
 The [seed catalog](../src/model_audit/incidents.json) links every incident
 to its source. A publisher or repository association triggers review. A direct

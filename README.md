@@ -26,8 +26,10 @@ For full scans, start a local Docker Engine or Docker Desktop. Install the pinne
 engines once on each host. Refresh advisory data when starting a review.
 
 ```sh
+uv run --offline model-audit tools list --json
 uv run model-audit tools install
 uv run model-audit tools verify
+uv run model-audit benchmark
 uv run model-audit intel refresh
 uv run model-audit scan /path/to/model-directory
 uv run model-audit report --format html > assessment.html
@@ -54,6 +56,21 @@ snapshots. Cache discovery honors `HF_HUB_CACHE` and `HF_HOME`.
 disables HTTP lookups and inference, reusing metadata less than seven days old.
 Missing metadata stays visible. Neither option skips a local hash mismatch.
 
+### Test the installation without a model
+
+After `tools install`, `benchmark` runs offline using temporary fixtures.
+It checks two benign files and four expected local rules covering changed
+bytes, a missing shard, a custom loader reference and serialized data.
+The intentionally mismatched file stops before Docker. A missing scanner
+leaves coverage incomplete. Use `model-audit report latest --json` to see
+the observed rules and timings for each case.
+
+This is a regression test for the pipeline. It cannot estimate real-world
+malware detection rates. Peak memory covers the CLI process only. Docker
+workers and the database refresh can require substantially more memory and
+disk space. The Linux integration workflow runs these controls on pushes to
+`main` using generated data.
+
 ## Interpret a report
 
 | Exit | Verdict | Action |
@@ -67,6 +84,12 @@ Blocking evidence takes precedence over incomplete checks. Incomplete checks
 take precedence over review and preserve all findings. The command never
 quarantines, modifies or starts a model. A successful tool installation verifies
 the engines only. Preflight is always provisional.
+
+For a cache scan, each snapshot has its own verdict and coverage. A blocking
+finding stops scanner jobs for that snapshot while other snapshots continue.
+The combined report shows artifact, provenance, runtime and behavior results
+separately. A skipped section contributed no evidence. For example,
+`assess --full` never sends inference requests.
 
 Add `--json` for machine-readable evidence. Each run prints an ID in text mode.
 History and caches live under `~/.local/state/model-audit` or
@@ -89,15 +112,17 @@ An advertised model ID cannot confirm which weights the process loaded.
 
 ```sh
 uv run model-audit runtime llama --config /path/to/models.ini --version "$LLAMA_COMMIT"
+uv run model-audit runtime llama --router http://127.0.0.1:8080
 uv run model-audit runtime llama --endpoint http://127.0.0.1:9941
 uv run model-audit runtime vllm --compose compose.yaml --config entrypoint.sh --version "$VLLM_VERSION"
 uv run model-audit runtime vllm --container my-server --image-archive /path/to/docker-save.tar
 uv run model-audit assess --full /path/to/snapshot --engine vllm --config entrypoint.sh
 ```
 
-Supply the ZLlama manager root for llama inventory and the vLLM server root
-for Linux inventory. Use HTTPS or loopback HTTP. Optional bearer credentials
-come from `ZLLAMA_API_KEY` and `VLLM_API_KEY`. Only use trusted endpoints.
+Use `--router` for [native llama.cpp inventory](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#get-models-list-available-models)
+with `LLAMA_API_KEY`. This reads `GET /models` without reload parameters.
+Use `--endpoint` for the ZLlama manager with `ZLLAMA_API_KEY` or the vLLM
+server with `VLLM_API_KEY`. Only use trusted HTTPS or loopback HTTP roots.
 `--image-archive` accepts a local `docker save` archive. It does not query
 a registry or mount the Docker socket inside the scanners.
 
@@ -119,8 +144,9 @@ uv run model-audit compare base.assessment.json modified.assessment.json
 Use `LLAMA_API_KEY` or `VLLM_API_KEY` for inference. Repeat the first command
 with the other model already loaded and save it under the second name.
 Record the actual template and revision. Inspect AI scores local responses
-offline. The test counts literal matches and requested tools, discards raw
-responses and uses no external judge. It cannot establish the cause of any
+offline. The test counts literal matches and requested tools, flags differences
+in the scores for each repeated pair, discards raw responses and uses no
+external judge. It cannot establish the cause of any
 difference. Use matching runtime, quantization and generation settings.
 
 ## Evidence and development
