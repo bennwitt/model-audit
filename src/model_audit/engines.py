@@ -65,10 +65,10 @@ def docker(args: list[str], data: bytes = b"", timeout: int = 300) -> bytes:
     ).stdout
 
 
-def receipt() -> Path:
+def receipt(folder: Path = WORKER) -> Path:
     digest = hashlib.sha256()
     for name in ["run.py", "pyproject.toml", "uv.lock", "Dockerfile", ".dockerignore"]:
-        digest.update((WORKER / name).read_bytes())
+        digest.update((folder / name).read_bytes())
     return home() / ("image-" + digest.hexdigest())
 
 

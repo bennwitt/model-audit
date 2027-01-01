@@ -14,6 +14,8 @@ from .artifacts import OID, inspect_files, inventory
 from .behavior import behavior, compare
 from .benchmark import benchmark
 from .engines import FAILED, manifest, scan_engines, tools
+from .evaluation import compare_evaluations, evaluate
+from .evaluator_engine import list_evaluator, verify
 from .intel import ERRORS, assess_provenance, catalog
 from .lineage import REPO
 from .report import EXITS, Report, history, render
@@ -55,8 +57,12 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
         api.add_argument("--endpoint", help="ZLlama manager or vLLM server root")
         api.add_argument("--router", help="Native llama.cpp router root")
         p.add_argument("--image-archive", type=Path, help="Archive from docker save")
-    setup = sub.add_parser("tools", parents=[output], help="Install or verify local scanner images")
-    setup.add_argument("action", choices=["list", "install", "verify"])
+    setup = sub.add_parser(
+        "tools", parents=[output], help="List, install or verify scanner and evaluator images"
+    )
+    setup.add_argument(
+        "action", choices=["list", "install", "verify", "install-evaluator", "verify-evaluator"]
+    )
     sub.add_parser("benchmark", parents=[output], help="Run offline synthetic scanner controls")
     intel = sub.add_parser(
         "intel", parents=[output], help="Update advisory data or review indicators"
@@ -66,11 +72,18 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
     test = sub.add_parser(
         "behavior", parents=[network], help="Opt in to six synthetic model requests"
     )
-    test.add_argument("--engine", choices=list(UPSTREAM), required=True)
-    test.add_argument("--endpoint", required=True, help="Inference server root")
-    test.add_argument("--target", required=True, help="Exact already served model ID")
-    test.add_argument("--template-id")
-    test.add_argument("--revision")
+    evaluation = sub.add_parser(
+        "evaluate", parents=[network], help="Score twelve synthetic replies across five dimensions"
+    )
+    evaluation.add_argument(
+        "--single", action="store_true", help="Dedicated single-model llama.cpp server only"
+    )
+    for tests in (test, evaluation):
+        tests.add_argument("--engine", choices=list(UPSTREAM), required=True)
+        tests.add_argument("--endpoint", required=True, help="Inference server root")
+        tests.add_argument("--target", required=True, help="Exact already served model ID")
+        tests.add_argument("--template-id")
+        tests.add_argument("--revision")
     pairs = sub.add_parser("compare", parents=[output], help="Compare two saved behavior reports")
     pairs.add_argument("reports", nargs=2)
     view = sub.add_parser("report", parents=[output], help="Render latest, ID, JSON file or merge")
@@ -235,7 +248,10 @@ def execute(r: Report, a: argparse.Namespace) -> None:
             benchmark(r)
         case "tools":
             if a.action == "list":
-                manifest(r)
+                if manifest(r):
+                    list_evaluator(r)
+            elif a.action.endswith("-evaluator"):
+                verify(r, a.action == "install-evaluator")
             else:
                 tools(r, a.action == "install")
         case "intel":
@@ -264,8 +280,14 @@ def execute(r: Report, a: argparse.Namespace) -> None:
             )
         case "behavior":
             behavior(r, a.engine, a.endpoint, a.offline, a.revision, a.template_id)
+        case "evaluate":
+            evaluate(r, a.engine, a.endpoint, a.offline, a.revision, a.template_id, a.single)
         case "compare":
-            compare(r, read(a.reports[0]), read(a.reports[1]))
+            left, right = (read(ref) for ref in a.reports)
+            if "evaluate" in (left["scope"], right["scope"]):
+                compare_evaluations(r, left, right)
+            else:
+                compare(r, left, right)
         case "report":
             if a.reports[0] != "merge" or len(a.reports) < 3:
                 raise ValueError
@@ -306,6 +328,7 @@ def main(argv: list[str] | None = None) -> int:
             "preflight": "provenance",
             "runtime": "runtime",
             "behavior": "behavior",
+            "evaluate": "behavior",
             "compare": "behavior",
         }.get(a.command)
         if group:

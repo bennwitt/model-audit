@@ -37,3 +37,8 @@ source = "https://github.com/anchore/grype"
 license = "Apache-2.0"
 version = "0.124.0"
 sha256 = "4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77"
+
+[evaluation]
+platform = "linux/amd64"
+lock_sha256 = "fda8b7630bad15e15a22b0f9f28da6c7625b3aec642a584b4863f70043b20afa"
+packages = ["pyrit", "inspect-ai"]

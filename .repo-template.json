@@ -62,7 +62,9 @@
     }
   },
   "individual_skills": [
-    "github-actions-hardening"
+    "github-actions-hardening",
+    "llama-cpp",
+    "promptfoo-evals"
   ],
   "profile": "python-uv",
   "project": {

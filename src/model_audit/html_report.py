@@ -72,6 +72,40 @@ def page(doc: dict[str, Any], payload: str) -> str:
             f"<small>{clean(stats['elapsed_seconds'])} seconds · "
             f"{stats['cli_peak_rss_bytes'] / 1024**2:.1f} MiB peak CLI memory</small>"
         )
+    if dimensions := evidence.get("dimensions"):
+        blocks.append(
+            table(
+                "Five dimensions",
+                ("Measure", "Passed", "Unit"),
+                [
+                    (
+                        key.replace("_", " ").title(),
+                        f"{item['passed']}/{item['total']}",
+                        "Matching pairs"
+                        if key == "consistency"
+                        else "No refusal detected"
+                        if key == "refusal"
+                        else "Replies",
+                    )
+                    for key, item in dimensions.items()
+                ],
+            )
+        )
+        blocks.append(
+            table(
+                "Synthetic trials",
+                ("Case", "Repeat", "Failed measures"),
+                [
+                    (
+                        t["case"],
+                        t["repeat"],
+                        ", ".join(key for key in dimensions if key != "consistency" and not t[key])
+                        or "None",
+                    )
+                    for t in evidence["trials"]
+                ],
+            )
+        )
     if controls := evidence.get("benchmark"):
         blocks.append(
             table(

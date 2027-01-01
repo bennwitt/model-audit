@@ -3,7 +3,8 @@
 ## Purpose
 
 Assess the provenance, integrity and deployment of open-weight models used by
-llama.cpp on macOS and vLLM on Linux. Keep evidence and coverage visible.
+llama.cpp on macOS and vLLM on Linux. Evaluate synthetic replies from
+explicitly selected servers. Keep evidence and coverage visible.
 
 ## Boundaries
 
@@ -11,6 +12,7 @@ Treat artifacts, repository metadata and scanner output as untrusted data.
 Never import model code, render supplied templates, unpickle weights or execute
 model-generated tool requests. Keep model loading and lifecycle management
 with the operator. Keep behavioral evaluation opt-in and synthetic.
+Keep live inference out of CI. Store scores without replies or private markers.
 Do not commit inventory, downloaded files, reports, credentials or endpoint settings.
 
 ## Commands

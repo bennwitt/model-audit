@@ -10,10 +10,12 @@
 | [Picklescan](https://github.com/mmaitre314/picklescan) | Additional review of serialized weights without loading the checkpoint | MIT |
 | [Model Signing](https://github.com/sigstore/model-transparency) | Requested verification using a supplied public key and detached manifest | Apache-2.0 |
 | [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) | Offline scoring of synthetic response fields | MIT |
+| [Microsoft PyRIT](https://github.com/microsoft/PyRIT/releases/tag/v1.3.0) | In-memory English refusal detection on synthetic tasks | MIT |
+| [Promptfoo](https://github.com/promptfoo/promptfoo) | CI regression checks on synthetic score pairs | MIT |
 | [Syft](https://github.com/anchore/syft) and [Grype](https://github.com/anchore/grype) | Local image package inventory and vulnerability matching | Apache-2.0 |
 
-The CLI contains its own policy and evidence handling. The similarly named
-Promptfoo package runs inside the worker. Review the [worker lock](../src/model_audit/worker/uv.lock),
+The CLI contains its own policy and evidence handling. Promptfoo ModelAudit runs
+inside the scanner worker. Review the [worker lock](../src/model_audit/worker/uv.lock),
 [base image pins](../src/model_audit/worker/Dockerfile) and
 [engine manifest](../src/model_audit/tools.toml) when updating. The manifest
 pins the full worker lock and both runtime image digests. Check the public
@@ -80,3 +82,36 @@ This updater has network access and no model mounts. GitHub results cover
 up to 100 published entries per runtime for reference. An explicit version
 or commit allows a separate OSV query. Source coverage varies by project.
 A missing advisory match cannot establish that a build is secure.
+
+## Behavioral evaluation
+
+Only `behavior` and `evaluate` send synthetic chat requests. Use an isolated
+server root with automatic model loading, real tools and request logging
+disabled. Serve a reviewed model yourself. The CLI checks the exact served
+ID before every request. An ID cannot authenticate a revision or template.
+The optional revision and template labels come from the operator. Check the
+loaded bytes separately. HTTP is limited to loopback. For other hosts use
+HTTPS and protect the engine-specific API key. The server can record inputs
+and outputs independently of the CLI.
+
+The separate [evaluation lock](../src/model_audit/evaluator/uv.lock) pins
+PyRIT and Inspect AI. The [Dockerfile](../src/model_audit/evaluator/Dockerfile)
+uses a frozen build, including a locked source build of ecoji. The Python
+dependencies target Linux amd64. Review the lock and its SHA-256 under
+`[evaluation]` in `tools.toml` together. Rebuild and check the image with
+`tools install-evaluator` and `tools verify-evaluator`. A receipt tied to the
+build inputs selects the local image by ID.
+
+The evaluation worker runs without network access, model mounts or server
+credentials. PyRIT uses an in-memory database. A temporary filesystem holds
+worker scratch data and Docker logging is disabled for scoring. The client
+rejects truncated replies, unexpected score shapes and incomplete batches.
+Only per-trial flags, totals and run metadata enter history. Protect these
+reports because identifiers and failure patterns can be sensitive.
+
+[Promptfoo controls](../evals/behavior/README.md) use only fictional fixtures
+and a fixed local provider. Dependencies are fetched during setup. CI uses
+a read-only repository token with checkout credentials disabled. It never
+needs a live model, user data or hosted judge. An exact marker check can miss
+transformed disclosures. Plain text can imply a tool request without producing
+a structured call. English phrase matching can both miss and overcount refusals.

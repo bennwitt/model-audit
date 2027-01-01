@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Closed synthetic controls for the five behavior measures
+sharing: false
+prompts:
+  - file://prompts/case.txt
+providers:
+  - file://provider.cjs
+tests: file://tests/controls.yaml

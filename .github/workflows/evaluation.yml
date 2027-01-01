@@ -1,0 +1,45 @@
+name: Behavior controls
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: "1"
+      PROMPTFOO_DISABLE_UPDATE: "1"
+      PROMPTFOO_DISABLE_SHARING: "1"
+      PROMPTFOO_DISABLE_DEBUG_LOG: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.13.0"
+          package-manager-cache: false
+      - run: uv python install
+      - run: uv sync --locked --dev
+      - run: uv run --offline model-audit tools install-evaluator
+      - name: Exercise PyRIT and Inspect AI without a model
+        env:
+          AUDIT_EVALUATOR_TESTS: "1"
+        run: |
+          uv run --offline pytest tests/test_evaluation.py
+          uv run --offline python evals/behavior/prepare.py
+      - name: Check expected results with Promptfoo
+        working-directory: evals/behavior
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/promptfoo validate config -c promptfooconfig.yaml
+          ./node_modules/.bin/promptfoo eval -c promptfooconfig.yaml --no-cache --no-write --no-share --no-table

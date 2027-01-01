@@ -62,3 +62,8 @@ models/
 assessment.html
 fleet.html
 *.assessment.html
+
+# Local CI dependencies and scratch data
+node_modules/
+.promptfoo/
+evals/behavior/results.json

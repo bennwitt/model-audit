@@ -8,3 +8,5 @@
 - Record declared GGUF and adapter parents, template hashes and repeated trial consistency.
 - Verify the eight scanner pins and add an offline benchmark and Linux integration workflow.
 - Support read-only model inventory directly from a native llama.cpp router.
+- Add opt-in five-dimension evaluations with PyRIT and Inspect AI, HTML trial summaries and paired comparisons.
+- Check six synthetic scoring controls with Promptfoo on pull requests and pushes to main.

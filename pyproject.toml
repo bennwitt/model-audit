@@ -38,9 +38,9 @@ strict = true
 packages = ["model_audit"]
 
 [[tool.mypy.overrides]]
-module = ["inspect_ai.*","modelaudit.*","pillar_gguf_scanner.*","picklescan.*"]
+module = ["pyrit.*","inspect_ai.*","modelaudit.*","pillar_gguf_scanner.*","picklescan.*"]
 ignore_missing_imports = true
 
 [tool.uv.build-backend]
-source-exclude = ["src/model_audit/worker/.venv/**"]
-wheel-exclude = ["model_audit/worker/.venv/**"]
+source-exclude = ["src/model_audit/evaluator/.venv/**", "src/model_audit/worker/.venv/**"]
+wheel-exclude = ["model_audit/evaluator/.venv/**", "model_audit/worker/.venv/**"]

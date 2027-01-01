@@ -1,0 +1,15 @@
+[project]
+name = "audit-evaluator"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "pyrit==1.3.0",
+    "setuptools==82.0.1",
+    "wheel==0.46.3",
+    "inspect-ai==0.3.299",
+]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
