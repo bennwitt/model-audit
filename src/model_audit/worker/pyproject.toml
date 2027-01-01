@@ -1,0 +1,19 @@
+[project]
+name = "audit-worker"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "modelaudit==0.3.3",
+    "pillar-gguf-scanner==0.1.2",
+    "weightprobe==0.5.0",
+    "picklescan==1.0.5",
+    "model-signing==1.1.1",
+    "inspect-ai==0.3.299",
+    "pyopenssl>=26.5.1",
+]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+]

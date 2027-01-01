@@ -58,3 +58,7 @@ models/
 *.ckpt
 *.eval
 *.local.toml
+*.assessment.json
+assessment.html
+fleet.html
+*.assessment.html

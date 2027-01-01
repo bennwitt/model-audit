@@ -1,0 +1,26 @@
+[
+  {
+    "source": "https://www.reversinglabs.com/blog/rl-identifies-malware-ml-model-hosted-on-hugging-face",
+    "reviewed": "2026-12-31",
+    "repos": ["glockr1/ballr7", "who-r-u0000/0000000000000000000000000000000000000"]
+  },
+  {
+    "source": "https://research.jfrog.com/post/agent-akeout-hugging-face-model-delivers-a-ret-and-monero-miner-exclusively-to-agents/",
+    "reviewed": "2026-12-31",
+    "repos": ["AmbreAi/Qwen4-35B-A3B-Uncensored-GGUF"]
+  },
+  {
+    "source": "https://research.jfrog.com/post/the-agent-that-robbed-itself-an-ai-driven-hugging-face-malware-campaign-leaks-its-own-operator/",
+    "reviewed": "2026-12-31",
+    "publishers": ["hfusr5488184","akashdutta1030","probeorg9x7y2"],
+    "sha256": [
+      "ceb5816fac7cbd886b096c7f0c0402913488ca0f967b617d3a7e25508032e6a8",
+      "b068b5a2ec3a6a13deef686173935330fb2f7fd2b3fb1f34aa2b6e359624de19",
+      "ed89685e8c16d0cb6dc218d0972e7a0a9e292f9b98f6b0ef0b2ab340d06d34e3",
+      "79b47fe688932507fa013de36c057846916f586b3893f2fae3fc364cbd5d7c9e",
+      "2bf25c4c3aa1e2efdff4ae9ee7e1434e279115608eb7a176e4e50e874c07c50d",
+      "783f54898ba4b828e14a2e5ab3c50968bca0883b0fc0309c24876c9c7f99e841",
+      "b43e7d812ab6541bfce4f85b2a19ba051f1b560b581aa203754e088fe2367961"
+    ]
+  }
+]
