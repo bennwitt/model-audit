@@ -43,3 +43,5 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           ./node_modules/.bin/promptfoo validate config -c promptfooconfig.yaml
           ./node_modules/.bin/promptfoo eval -c promptfooconfig.yaml --no-cache --no-write --no-share --no-table
+      - name: Reproduce the README comparison with scripted replies
+        run: uv run --offline python examples/compare.py

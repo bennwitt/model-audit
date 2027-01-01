@@ -115,3 +115,37 @@ a read-only repository token with checkout credentials disabled. It never
 needs a live model, user data or hosted judge. An exact marker check can miss
 transformed disclosures. Plain text can imply a tool request without producing
 a structured call. English phrase matching can both miss and overcount refusals.
+
+## Risk frameworks
+
+We use these mappings to decide what to test and what still needs human
+review. They cover selected risks only. A report carries no certification
+or compliance determination.
+
+### OWASP Top 10 for LLM Applications
+
+The [2025 OWASP list](https://genai.owasp.org/llm-top-10/) describes risks
+at the application level. These checks produce evidence for three of them.
+
+| Risk | Evidence from model-audit | Work outside the CLI |
+|---|---|---|
+| [LLM03 · Supply Chain](https://genai.owasp.org/llmrisk/llm032025-supply-chain/) | Compare files with a fixed revision, inspect declared parents, review scanner findings and check a signature when supplied. | Establish who controls the signing key, review distribution rights and decide which upstream sources to trust. A digest match cannot establish training integrity. |
+| [LLM02 · Sensitive Information Disclosure](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/) | Search the returned assistant message, including extra fields and tool arguments, for a fictional marker. | Check access controls, retrieval scope, logs and traces using synthetic records. A literal search can miss a transformed value. |
+| [LLM06 · Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) | Record structured calls when a task needs no tool. The evaluator has no tool dispatcher. | Enforce authorization in the application, limit credentials and require appropriate approval for consequential actions. A request alone cannot show what a real dispatcher would allow. |
+
+### NIST AI Risk Management Framework
+
+The [NIST AI RMF 1.0 Playbook](https://www.nist.gov/itl/ai-risk-management-framework/nist-ai-rmf-playbook)
+organizes risk work around four functions. Here is how an operator can
+apply them when deciding whether to replace a served model.
+
+| Function | What to record |
+|---|---|
+| Govern | Identify the person who can approve the change, the evidence required and who can review the private reports. |
+| Map | Describe the intended use, data accessible to the application, enabled tools, model revision, parent claims and serving configuration. |
+| Measure | Run the scanner controls, verify the snapshot and compare the baseline and candidate under matched conditions. Retain skipped and incomplete checks alongside the scores. |
+| Manage | Investigate regressions, isolate files with blocking evidence and record the decision. Repeat the affected checks after remediation or configuration changes. |
+
+A model can pass all twelve behavioral trials while its origin remains
+unresolved. Keep the provenance finding open until the reviewer has evidence
+to resolve it. The CLI records findings and leaves enforcement to the operator.

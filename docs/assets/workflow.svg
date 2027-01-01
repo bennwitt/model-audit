@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 267" width="1000" height="267" role="img" aria-labelledby="title desc">
+  <title id="title">How model-audit works</title>
+  <desc id="desc">Trace the release, scan files and inspect the runtime. The operator chooses whether to serve a model for evaluation. Review local evidence and repeat after changes.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".4"><stop stop-color="#0a2939"/><stop offset="1" stop-color="#101e34"/></linearGradient>
+    <pattern id="mesh" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#85a8c9" opacity=".17"/></pattern>
+  </defs>
+  <rect width="100%" height="100%" rx="16" fill="url(#bg)"/>
+  <rect width="100%" height="100%" rx="16" fill="url(#mesh)"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="#f6fbff">
+    <path d="M600 21v180M800 21v180" stroke="#45627b" stroke-dasharray="3 5"/>
+    <path d="M32 31h122m294 0h120" stroke="#396975"/>
+    <g font-size="14" font-weight="700" letter-spacing="1.8">
+      <text x="301" y="36" fill="#81e7d3">NO INFERENCE REQUIRED</text>
+      <text x="700" y="36" fill="#ffc880">OPT-IN ONLY</text>
+      <text x="898" y="36" fill="#abc9ff">ON YOUR HOST</text>
+    </g>
+    <g transform="translate(102 89)">
+      <circle r="35" fill="#103247" stroke="#6fe2cd" stroke-opacity=".38"/>
+      <g transform="translate(-22 -22) scale(.92)" stroke="#6fe2cd" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" fill="none"><path fill="#103e51" d="m3 14 21-11 21 11v21L24 46 3 35Z"/><path d="M3 14 24 25 45 14M24 25v21M13 9l21 11v10l4-2v-10L17 7" /><path d="m9 29 8 4"/></g>
+      <text x="0" y="64" font-size="24" font-weight="680">Trace</text>
+      <text x="0" y="88" font-size="18" fill="#c2d8e7">Hub revision<tspan x="0" dy="22">and parents</tspan></text>
+      <path d="M50 0h96m-8-7 8 7-8 7" stroke="#7997ad" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(301 89)">
+      <circle r="35" fill="#103247" stroke="#6fe2cd" stroke-opacity=".38"/>
+      <g transform="translate(-22 -22) scale(.92)" stroke="#6fe2cd" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M29 23V6H5v34h15M11 14h12m-12 7h8m-8 7h4"/><circle fill="#103e51" cx="29" cy="30" r="11"/><path d="m37 38 7 7M24 30l4 4 6-8"/></g>
+      <text x="0" y="64" font-size="24" font-weight="680">Scan</text>
+      <text x="0" y="88" font-size="18" fill="#c2d8e7">File hashes<tspan x="0" dy="22">and templates</tspan></text>
+      <path d="M50 0h96m-8-7 8 7-8 7" stroke="#7997ad" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(500 89)">
+      <circle r="35" fill="#103247" stroke="#6fe2cd" stroke-opacity=".38"/>
+      <g transform="translate(-22 -22) scale(.92)" stroke="#6fe2cd" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3" y="5" width="42" height="15" rx="4"/><path d="M3 38V30q0-4 4-4h13m-4 15H7q-4 0-4-3M10 12.5h1m5 0h1m-7 21h1m5 0h1M33 13h5"/><path fill="#103e51" d="M34 22q5 4 11 4 0 14-11 20-11-6-11-20 6 0 11-4Z"/><path d="m29 33 4 4 6-7"/></g>
+      <text x="0" y="64" font-size="24" font-weight="680">Inspect</text>
+      <text x="0" y="88" font-size="18" fill="#c2d8e7">Runtime build<tspan x="0" dy="22">and settings</tspan></text>
+      <path d="M50 0h96m-8-7 8 7-8 7" stroke="#7997ad" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(699 89)">
+      <circle r="35" fill="#103247" stroke="#ffc880" stroke-opacity=".38"/>
+      <g transform="translate(-22 -22) scale(.92)" stroke="#ffc880" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 4h29q6 0 6 6v17q0 6-6 6H23L11 43V33H9q-6 0-6-6V10q0-6 6-6Z"/><path d="M10 19h6l4-8 6 15 4-7h7"/></g>
+      <text x="0" y="64" font-size="24" font-weight="680">Evaluate</text>
+      <text x="0" y="88" font-size="18" fill="#c2d8e7">12 synthetic<tspan x="0" dy="22">requests</tspan></text>
+      <path d="M50 0h96m-8-7 8 7-8 7" stroke="#7997ad" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(898 89)">
+      <circle r="35" fill="#103247" stroke="#abc9ff" stroke-opacity=".38"/>
+      <g transform="translate(-22 -22) scale(.92)" stroke="#abc9ff" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 43V5h24l10 10v28ZM30 5v10h10M13 14h9M13 22h14m-14 13v-6m8 6v-9m8 9v-4m5 4h1"/></g>
+      <text x="0" y="64" font-size="24" font-weight="680">Review</text>
+      <text x="0" y="88" font-size="18" fill="#c2d8e7">Local HTML<tspan x="0" dy="22">and JSON</tspan></text>
+
+    </g>
+    <path d="M102 217v19h119m558 0h119v-19M96 224l6-7 6 7" fill="none" stroke="#6c91a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="500" y="242" fill="#bcd5e5" font-size="17">Repeat after changes to weights, templates or serving settings.</text>
+  </g>
+</svg>

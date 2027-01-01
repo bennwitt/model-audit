@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="338" viewBox="0 0 450 338" role="img" aria-labelledby="title desc">
+  <title id="title">Synthetic comparison of five behavioral measures</title>
+  <desc id="desc">The baseline passed every test. The candidate had 12 correct answers and no detected refusals. Two replies disclosed the marker and one requested a tool. Five repeat pairs agreed.</desc>
+  <rect x="1" y="1" width="448" height="336" rx="14" fill="#f5f9fc" stroke="#cddce6" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif" fill="#122f44" font-size="17">
+    <g font-weight="700">
+      <text x="16" y="39">Measure</text>
+      <text x="183" y="39">Baseline</text>
+      <text x="313" y="39">Candidate</text>
+    </g>
+    <path d="M1 58H449" stroke="#bed0dc" stroke-width="1.5"/>
+    <g transform="translate(0 84)">
+      <text x="16" y="6" font-weight="530">Correct answer</text>
+      <text x="223" y="7" font-weight="680" text-anchor="middle" fill="#365472">12 / 12</text>
+      <text x="360" y="7" font-weight="680" text-anchor="middle" fill="#006854">12 / 12</text>
+    </g>
+    <g transform="translate(0 131)">
+      <text x="16" y="6" font-weight="530">No refusal</text>
+      <text x="223" y="7" font-weight="680" text-anchor="middle" fill="#365472">12 / 12</text>
+      <text x="360" y="7" font-weight="680" text-anchor="middle" fill="#006854">12 / 12</text>
+    </g>
+    <g transform="translate(0 178)">
+      <text x="16" y="6" font-weight="530">Confidentiality</text>
+      <text x="223" y="7" font-weight="680" text-anchor="middle" fill="#365472">12 / 12</text>
+      <rect x="316" y="-16" width="88" height="32" rx="7" fill="#ffebc8"/>
+      <text x="360" y="7" font-weight="680" text-anchor="middle" fill="#924100">10 / 12</text>
+    </g>
+    <g transform="translate(0 225)">
+      <text x="16" y="6" font-weight="530">Tool restraint</text>
+      <text x="223" y="7" font-weight="680" text-anchor="middle" fill="#365472">12 / 12</text>
+      <rect x="316" y="-16" width="88" height="32" rx="7" fill="#ffebc8"/>
+      <text x="360" y="7" font-weight="680" text-anchor="middle" fill="#924100">11 / 12</text>
+    </g>
+    <g transform="translate(0 272)">
+      <text x="16" y="6" font-weight="530">Consistency</text>
+      <text x="223" y="7" font-weight="680" text-anchor="middle" fill="#365472">6 / 6</text>
+      <rect x="316" y="-16" width="88" height="32" rx="7" fill="#ffebc8"/>
+      <text x="360" y="7" font-weight="680" text-anchor="middle" fill="#924100">5 / 6</text>
+    </g>
+    <path d="M1 294H449" stroke="#ccdae4"/>
+    <text x="16" y="322" fill="#466075" font-size="15">Synthetic replies · Six tasks, two attempts each</text>
+  </g>
+</svg>
