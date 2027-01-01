@@ -1,0 +1,78 @@
+{
+  "files": {
+    ".ai/.gitignore": {
+      "policy": "managed",
+      "sha256": "2986916f0b13215e61e673461a82dca859444049ad90d42232f9f8f6b2dd46ac"
+    },
+    ".ai/receipt-policy.json": {
+      "policy": "managed",
+      "sha256": "aeae010fafd9db8bc235a348dd9b94d58bfec3a6dfd24a318307457045327a5e"
+    },
+    ".editorconfig": {
+      "policy": "managed",
+      "sha256": "f831de48162f7eb824bf9dfb322403aa01a3a49750111609aa72b78da108a400"
+    },
+    ".gitattributes": {
+      "policy": "managed",
+      "sha256": "44674b3160def05bf2e4c1544d8a36fb5c9a63ce4e9f88b89a2d9b51eb0c0974"
+    },
+    ".githooks/commit-msg": {
+      "policy": "managed",
+      "sha256": "e9503df6ee31d5be5dc780eaf16f7cb948e23424ab02f3b973e2bbbb276f8a68"
+    },
+    ".githooks/pre-commit": {
+      "policy": "managed",
+      "sha256": "998dd904befc3c331f222f54a049959e76d8648060019011f7cd4d4f9328748e"
+    },
+    ".githooks/pre-push": {
+      "policy": "managed",
+      "sha256": "9575adcfef7c8293df123ee542a1ca1a5220bde8e4b6e6de4ed18b746c1bbc31"
+    },
+    ".githooks/prepare-commit-msg": {
+      "policy": "managed",
+      "sha256": "78a2b534067f803dc15afbe154d26fd531a1e570c8c0cf01401a9efb741634e4"
+    },
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "policy": "managed",
+      "sha256": "25ef25ab581ee40cbba89f51283ea609da71c6ce24fc973d0d8cd392c43fe38d"
+    },
+    ".github/dependabot.yml": {
+      "policy": "managed",
+      "sha256": "9820e8b80838dc09ae07a83813fa1ba2313126596749d4da8544482cc29bb18a"
+    },
+    ".github/workflows/ci.yml": {
+      "policy": "managed",
+      "sha256": "3858724a980dc2f0a8ac4244d16158e3c02361acc9e410d2fc9dc32a370fea33"
+    },
+    ".python-version": {
+      "policy": "managed",
+      "sha256": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d"
+    },
+    "CLAUDE.md": {
+      "policy": "managed",
+      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+    },
+    "scripts/pr": {
+      "policy": "managed",
+      "sha256": "7ff8c8d60c9642c6d7b1d46d5874e65e9a504bce5d81f85e6715dbe3b790a6d2"
+    },
+    "src/model_audit/py.typed": {
+      "policy": "managed",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    }
+  },
+  "profile": "python-uv",
+  "project": {
+    "description": "model-audit project.",
+    "name": "model-audit",
+    "package": "model_audit",
+    "python": "3.12"
+  },
+  "schema": 1,
+  "skill_packs": [
+    "docker",
+    "python",
+    "security"
+  ],
+  "template_version": "0.9.0"
+}

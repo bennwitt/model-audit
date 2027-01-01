@@ -1,0 +1,60 @@
+# >>> repo-template managed defaults
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+dist/
+build/
+
+# Test and tool caches
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Personal AI tooling is centralized outside each repository
+.agents/
+.claude/
+.codex/
+CLAUDE.local.md
+
+# Tool state: browser sessions, saved logins and test reports, cloud environment
+# settings, Foundry datasets
+.playwright-cli/
+.playwright-mcp/
+.auth/
+test-results/
+playwright-report/
+blob-report/
+.azure/
+.foundry/
+
+# Editors and operating systems
+.idea/
+.DS_Store
+# <<< repo-template managed defaults
+
+# Operator data and model downloads
+reports/
+models/
+.model-audit/
+*.sqlite*
+*.db
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.pkl
+*.ckpt
+*.eval
+*.local.toml
